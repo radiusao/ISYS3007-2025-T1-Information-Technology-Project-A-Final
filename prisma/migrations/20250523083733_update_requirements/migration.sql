@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Tenant" ALTER COLUMN "businessHours" DROP NOT NULL,
+ALTER COLUMN "phone" DROP NOT NULL;

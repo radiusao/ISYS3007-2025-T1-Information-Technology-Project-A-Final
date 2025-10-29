@@ -1,0 +1,213 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table User {
+  id String [pk]
+  username String [unique, not null]
+  password String [not null]
+  name String [not null]
+  email String [unique, not null]
+  role String [not null, default: 'editor']
+  lastLogin DateTime
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  resetToken String [unique]
+  resetTokenExpiry DateTime
+  failedLoginAttempts Int [not null, default: 0]
+  lockedUntil DateTime
+  lastFailedLogin DateTime
+  passwordChangedAt DateTime
+  rateLimitLogs RateLimitLog [not null]
+  userRoles UserRole [not null]
+  auditLogs AuditLog [not null]
+}
+
+Table Tour {
+  id String [pk]
+  title String [not null]
+  duration String [not null]
+  price String [not null]
+  time String [not null]
+  maxParticipants Int [not null]
+  ageRequirement String [not null]
+  special Boolean [not null, default: false]
+  featuredTour Boolean [not null, default: false]
+  backgroundImage String [not null]
+  description String [not null]
+  url String [unique, not null]
+  startMarker String
+  bookingSite String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Event {
+  id String [pk]
+  title String [not null]
+  date String [not null]
+  hourStart String [not null]
+  hourEnd String [not null]
+  emoji String [not null]
+  img String [not null]
+  url String [unique, not null]
+  category String [not null]
+  description String [not null]
+  ticketsAvailable Boolean [not null, default: true]
+  price String [not null]
+  bookingSite String
+  location String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table Tenant {
+  id String [pk]
+  tenantName String [not null]
+  tenantLogo String [not null]
+  category String [not null]
+  location String [not null]
+  businessHours String
+  phone String
+  website String
+  description String [not null]
+  backgroundImage String [not null]
+  featured Boolean [not null, default: false]
+  url String [unique, not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  mapMarker MapMarker
+  isVenue Boolean [not null, default: false]
+}
+
+Table MapMarker {
+  id String [pk]
+  tenantId String [unique, not null]
+  icon String [not null, default: '']
+  latitude Float [default: -28.635783999999997]
+  longitude Float [default: 153.553559]
+  tooltipDirection String [not null, default: 'bottom']
+  active Boolean [not null, default: false]
+  tenant Tenant [not null]
+}
+
+Table RateLimitLog {
+  id String [pk]
+  ip String [not null]
+  userId String
+  endpoint String [not null]
+  reason String [not null]
+  timestamp DateTime [default: `now()`, not null]
+  user User
+}
+
+Table Role {
+  id String [pk]
+  name String [unique, not null]
+  description String
+  isSystem Boolean [not null, default: false]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  permissions RolePermission [not null]
+  userRoles UserRole [not null]
+}
+
+Table Permission {
+  id String [pk]
+  resource String [not null]
+  action String [not null]
+  description String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  roles RolePermission [not null]
+
+  indexes {
+    (resource, action) [unique]
+  }
+}
+
+Table RolePermission {
+  id String [pk]
+  roleId String [not null]
+  permissionId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  role Role [not null]
+  permission Permission [not null]
+
+  indexes {
+    (roleId, permissionId) [unique]
+  }
+}
+
+Table UserRole {
+  id String [pk]
+  userId String [not null]
+  roleId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  user User [not null]
+  role Role [not null]
+
+  indexes {
+    (userId, roleId) [unique]
+  }
+}
+
+Table AuditLog {
+  id String [pk]
+  userId String
+  action String [not null]
+  resource String
+  details Json
+  ip String
+  userAgent String
+  timestamp DateTime [default: `now()`, not null]
+  user User
+}
+
+Table geojson_areas {
+  id String [pk]
+  name String [not null]
+  description String
+  geoJsonData Json [not null]
+  type String [not null, default: 'general']
+  active Boolean [not null, default: true]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table AreaBoundary {
+  id String [pk]
+  name String [not null]
+  description String
+  type String [not null]
+  color String [not null]
+  geometry Json [not null]
+  showLabel Boolean [not null, default: true]
+  labelText String
+  labelSize String [not null, default: 'medium']
+  labelColor String [not null, default: '#000000']
+  labelBackgroundColor String [not null, default: '#ffffff']
+  minZoomLabel Int [not null, default: 19]
+  useCustomPosition Boolean [not null, default: false]
+  labelLatitude Float
+  labelLongitude Float
+  isRoute Boolean [not null, default: false]
+  routeType String
+  waypoints Json
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Ref: MapMarker.tenantId - Tenant.id [delete: Cascade]
+
+Ref: RateLimitLog.userId > User.id [delete: Set Null]
+
+Ref: RolePermission.roleId > Role.id [delete: Cascade]
+
+Ref: RolePermission.permissionId > Permission.id [delete: Cascade]
+
+Ref: UserRole.userId > User.id [delete: Cascade]
+
+Ref: UserRole.roleId > Role.id [delete: Cascade]
+
+Ref: AuditLog.userId > User.id [delete: Set Null]

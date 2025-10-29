@@ -1,0 +1,240 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator dbml {
+  provider = "prisma-dbml-generator"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id              String     @id @default(uuid())
+  username        String     @unique
+  password        String
+  name            String
+  email           String     @unique
+  role            String     @default("editor")
+  lastLogin       DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  
+  // Password reset fields
+  resetToken      String?    @unique
+  resetTokenExpiry DateTime?
+  
+  // Account security fields
+  failedLoginAttempts Int    @default(0)
+  lockedUntil     DateTime?
+  lastFailedLogin DateTime?
+  passwordChangedAt DateTime?
+  
+  rateLimitLogs   RateLimitLog[]
+  userRoles       UserRole[]
+  auditLogs       AuditLog[]
+}
+
+model Tour {
+  id              String     @id @default(uuid())
+  title           String
+  duration        String
+  price           String
+  time            String
+  maxParticipants Int
+  ageRequirement  String
+  special         Boolean    @default(false)
+  featuredTour    Boolean    @default(false)
+  backgroundImage String
+  description     String
+  url             String     @unique
+  startMarker     String?
+  bookingSite     String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+
+model Event {
+  id               String    @id @default(uuid())
+  title            String
+  date             String
+  hourStart        String
+  hourEnd          String
+  emoji            String
+  img              String
+  url              String    @unique
+  category         String
+  description      String
+  ticketsAvailable Boolean   @default(true)
+  price            String
+  bookingSite      String?
+  location         String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Tenant {
+  id              String     @id @default(uuid())
+  tenantName      String
+  tenantLogo      String
+  category        String
+  location        String
+  businessHours   String?
+  phone           String?
+  website         String?
+  description     String
+  backgroundImage String
+  featured        Boolean    @default(false)
+  url             String     @unique
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  mapMarker       MapMarker?
+
+  isVenue         Boolean  @default(false)
+}
+
+model MapMarker {
+  id              String     @id @default(cuid())
+  tenantId        String     @unique
+  icon            String     @default("")
+  latitude        Float?      @default(-28.635784)
+  longitude       Float?     @default(153.553559)
+  tooltipDirection String    @default("bottom")
+  active          Boolean    @default(false)
+
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model RateLimitLog {
+  id        String   @id @default(cuid())
+  ip        String
+  userId    String?
+  endpoint  String
+  reason    String
+  timestamp DateTime @default(now())
+  
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([ip])
+  @@index([userId])
+  @@index([timestamp])
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false) // System roles cannot be deleted
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  permissions RolePermission[]
+  userRoles   UserRole[]
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  resource    String   // e.g., "tours", "events", "users"
+  action      String   // e.g., "create", "read", "update", "delete"
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  roles       RolePermission[]
+  
+  @@unique([resource, action])
+  @@index([resource])
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  roleId       String
+  permissionId String
+  createdAt    DateTime   @default(now())
+  
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String   // e.g., "permission.granted", "role.created", "user.role.changed"
+  resource   String?  // e.g., "Role:admin", "Permission:tours.create"
+  details    Json?    // Additional details about the action
+  ip         String?
+  userAgent  String?
+  timestamp  DateTime @default(now())
+  
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([action])
+  @@index([timestamp])
+}
+
+model GeoJSONArea {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  geoJsonData Json    
+  type        String   @default("general") 
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("geojson_areas")
+}
+
+model AreaBoundary {
+  id                    String   @id @default(cuid())
+  name                  String
+  description           String?
+  type                  String
+  color                 String
+  geometry              Json     // GeoJSON geometry
+  
+  // Label properties
+  showLabel             Boolean  @default(true)
+  labelText             String?
+  labelSize             String   @default("medium") // small, medium, large
+  labelColor            String   @default("#000000")
+  labelBackgroundColor  String   @default("#ffffff")
+  minZoomLabel          Int      @default(19)
+  useCustomPosition     Boolean  @default(false)
+  labelLatitude         Float?
+  labelLongitude        Float?
+  
+  // Route properties
+  isRoute               Boolean  @default(false)
+  routeType             String?
+  waypoints             Json?
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}

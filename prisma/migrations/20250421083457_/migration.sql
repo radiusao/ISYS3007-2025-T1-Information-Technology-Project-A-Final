@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "MapMarker" ALTER COLUMN "latitude" DROP DEFAULT,
+ALTER COLUMN "longitude" DROP DEFAULT;

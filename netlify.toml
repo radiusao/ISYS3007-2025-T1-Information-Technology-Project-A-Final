@@ -1,0 +1,52 @@
+# Netlify configuration file
+
+# Build settings
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+  
+  # Environment variables
+  [build.environment]
+    DATABASE_URL = "" # This will be set by Netlify UI
+    DIRECT_URL = "" # This will be set by Netlify UI
+    VITE_API_URL = "" # This will be set by Netlify UI
+    NODE_VERSION = "18"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["@prisma/client", "bcrypt"]
+  
+# Ensure Prisma client is generated during build
+[build.lifecycle]
+  prebuild = "npx prisma generate"
+
+# Headers for proper MIME type handling
+[[headers]]
+  for = "/*"
+    [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+# For proper SPA routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  # Don't redirect API calls to index.html
+  force = false
+
+# Handle JS module MIME types
+[[headers]]
+  for = "/*.js"
+    [headers.values]
+    Content-Type = "text/javascript"
+
+[[headers]]
+  for = "/*.mjs"
+    [headers.values]
+    Content-Type = "text/javascript"
+
+[[headers]]
+  for = "/service-worker.js"
+    [headers.values]
+    Cache-Control = "no-cache"
